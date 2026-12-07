@@ -21,9 +21,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Android SDK kur
-        uses: android-actions/setup-android@v3
-
       - name: Node.js kur
         uses: actions/setup-node@v4
         with:
@@ -37,6 +34,9 @@ jobs:
           mkdir -p www/icons
           cp index.html game.js audio.js manifest.json sw.js www/
           cp icons/*.png www/icons/
+
+      - name: Android SDK lisanslarını kabul et
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses || true
 
       - name: Capacitor Android platformunu ekle
         run: npx cap add android
