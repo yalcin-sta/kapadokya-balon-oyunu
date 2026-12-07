@@ -1,0 +1,20 @@
+{
+  "name": "kapadokya-balon-avcisi",
+  "version": "1.0.0",
+  "description": "Kapadokya Balon Avcısı - Türkçe mobil sıcak hava balonu oyunu (HTML5 Canvas + Capacitor Android)",
+  "private": true,
+  "scripts": {
+    "start": "npx serve . -l 5000",
+    "cap:sync": "npx cap sync android",
+    "cap:build": "cd android && ./gradlew assembleDebug"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  },
+  "author": "Yalçın Tanrıverdi",
+  "license": "MIT"
+}

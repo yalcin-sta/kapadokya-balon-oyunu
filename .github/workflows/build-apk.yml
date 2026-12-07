@@ -1,0 +1,76 @@
+name: Kapadokya Balon Avcısı APK Derleme
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repo'yu çek
+        uses: actions/checkout@v4
+
+      - name: Java 17 kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Android SDK kur
+        uses: android-actions/setup-android@v3
+
+      - name: Node.js kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Bağımlılıkları yükle
+        run: npm install
+
+      - name: Web varlıklarını www/ içine kopyala
+        run: |
+          mkdir -p www/icons
+          cp index.html game.js audio.js manifest.json sw.js www/
+          cp icons/*.png www/icons/
+
+      - name: Capacitor Android platformunu ekle
+        run: npx cap add android
+
+      - name: Capacitor senkronize et
+        run: npx cap sync android
+
+      - name: Gradle ile debug APK derle
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+
+      - name: APK'yı yeniden adlandır
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/kapadokya-balon-avcisi.apk
+
+      - name: APK'yı Artifact olarak yükle
+        uses: actions/upload-artifact@v4
+        with:
+          name: kapadokya-balon-avcisi-apk
+          path: dist/kapadokya-balon-avcisi.apk
+          retention-days: 90
+
+      - name: GitHub Release oluştur / güncelle
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk-latest
+          name: Kapadokya Balon Avcısı - Son APK
+          body: |
+            Otomatik derlenen Android APK.
+            Commit: ${{ github.sha }}
+            Yalçın Tanrıverdi · @tanriverdi_yalcin
+          files: dist/kapadokya-balon-avcisi.apk
+          prerelease: true
+          make_latest: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

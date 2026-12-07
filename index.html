@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b1b3d">
+<meta name="description" content="Kapadokya Balon Avcısı - Türkçe mobil balon uçurma oyunu">
+<title>Kapadokya Balon Avcısı</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+  html,body{margin:0;padding:0;background:#000;overflow:hidden;height:100%;width:100%;touch-action:none;-webkit-user-select:none;user-select:none;}
+  #gameCanvas{display:block;position:fixed;top:0;left:0;width:100%;height:100%;background:#000;}
+  #ui{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;font-family:'Segoe UI',Tahoma,Arial,sans-serif;color:#fff;}
+  .screen{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,10,30,0.92);pointer-events:all;text-align:center;padding:20px;box-sizing:border-box;}
+  .hidden{display:none !important;}
+  .title{font-size:9vw;font-weight:800;color:#ffd166;text-shadow:0 4px 12px rgba(0,0,0,0.6);margin-bottom:4px;letter-spacing:1px;}
+  .subtitle{font-size:4vw;color:#f4a261;margin-bottom:30px;}
+  .btn{background:linear-gradient(180deg,#ff8c42,#e63946);color:#fff;border:none;border-radius:50px;padding:16px 42px;font-size:5.5vw;font-weight:700;margin:10px;box-shadow:0 6px 0 rgba(0,0,0,0.3);cursor:pointer;pointer-events:all;}
+  .btn.secondary{background:linear-gradient(180deg,#577590,#264653);font-size:4vw;padding:12px 28px;}
+  .btn.small{font-size:3.5vw;padding:8px 20px;border-radius:40px;}
+  .hud{position:absolute;top:0;left:0;width:100%;padding:12px 14px;box-sizing:border-box;display:flex;flex-direction:column;gap:6px;}
+  .hud-row{display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .score{font-size:6vw;font-weight:800;color:#fff;text-shadow:0 2px 6px rgba(0,0,0,0.7);}
+  .combo{font-size:3.6vw;color:#ffd166;font-weight:700;text-shadow:0 2px 4px rgba(0,0,0,0.7);}
+  .bar-wrap{background:rgba(0,0,0,0.4);border:2px solid rgba(255,255,255,0.5);border-radius:10px;height:16px;width:38vw;overflow:hidden;}
+  .bar-fill{height:100%;width:100%;transition:width 0.15s;}
+  #fuelFill{background:linear-gradient(90deg,#f4a261,#e63946);}
+  #lifeFill{background:linear-gradient(90deg,#43aa8b,#90be6d);}
+  .barlabel{font-size:2.6vw;color:#fff;opacity:0.85;}
+  .icon-btn{width:11vw;height:11vw;border-radius:50%;background:rgba(0,0,0,0.4);border:2px solid rgba(255,255,255,0.4);display:flex;align-items:center;justify-content:center;font-size:5.5vw;pointer-events:all;}
+  .high{font-size:3vw;color:#f4e8c1;margin-top:4px;}
+  #shieldIcon{position:absolute;top:70px;right:14px;font-size:7vw;filter:drop-shadow(0 0 6px #4cc9f0);display:none;}
+  .credits{position:absolute;bottom:10px;font-size:2.6vw;color:#f4e8c1cc;}
+  #toast{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);font-size:5vw;color:#ffd166;font-weight:800;text-shadow:0 2px 8px rgba(0,0,0,0.8);opacity:0;pointer-events:none;}
+</style>
+</head>
+<body>
+<canvas id="gameCanvas"></canvas>
+<div id="ui">
+  <!-- START SCREEN -->
+  <div class="screen" id="startScreen">
+    <div class="title">🎈 KAPADOKYA</div>
+    <div class="title" style="font-size:7vw;">BALON AVCISI</div>
+    <div class="subtitle">Göreme vadisinde balonunu uçur!</div>
+    <button class="btn" id="playBtn">OYNA</button>
+    <button class="btn secondary" id="howToBtn">Nasıl Oynanır?</button>
+    <div class="high" id="startHigh">En Yüksek Skor: 0</div>
+    <div class="credits">Yalçın Tanrıverdi · @tanriverdi_yalcin</div>
+  </div>
+
+  <!-- HOW TO -->
+  <div class="screen hidden" id="howToScreen">
+    <div class="subtitle" style="font-size:5.5vw;color:#ffd166;">NASIL OYNANIR</div>
+    <p style="font-size:3.8vw;max-width:85%;line-height:1.6;">
+      🔥 Ekrana BASILI TUT: Brülör ateşlenir, balon yükselir ve yakıt harcanır.<br><br>
+      🪂 Ekranı BIRAK: Balon yumuşakça süzülerek alçalır.<br><br>
+      🏺 Avanos çömleklerini topla (+10 puan)<br>
+      🔵 Nazar boncuğu 1 çarpışmadan korur<br>
+      ⛽ Yakıt tüpü yakıtını doldurur<br>
+      🗿 Peri bacalarına, kuşlara ve rüzgâra çarpma!
+    </p>
+    <button class="btn" id="backBtn">GERİ</button>
+  </div>
+
+  <!-- HUD -->
+  <div class="hud hidden" id="hud">
+    <div class="hud-row">
+      <div class="score" id="scoreVal">0</div>
+      <button class="icon-btn" id="muteBtn">🔊</button>
+    </div>
+    <div class="hud-row">
+      <div style="flex:1;">
+        <div class="barlabel">YAKIT</div>
+        <div class="bar-wrap"><div class="bar-fill" id="fuelFill"></div></div>
+      </div>
+      <div style="flex:1;">
+        <div class="barlabel">CAN</div>
+        <div class="bar-wrap"><div class="bar-fill" id="lifeFill"></div></div>
+      </div>
+    </div>
+    <div class="combo" id="comboVal"></div>
+  </div>
+  <div id="shieldIcon">🔵</div>
+  <div id="toast"></div>
+
+  <!-- GAME OVER / SHARE -->
+  <div class="screen hidden" id="overScreen">
+    <div class="subtitle" style="font-size:6vw;color:#e63946;">BALON İNDİ!</div>
+    <div class="title" style="font-size:12vw;" id="finalScore">0</div>
+    <div class="high" id="overHigh">En Yüksek Skor: 0</div>
+    <button class="btn" id="shareBtn">Skoru Paylaş</button>
+    <button class="btn secondary" id="retryBtn">Tekrar Oyna</button>
+    <div class="credits">Yalçın Tanrıverdi · @tanriverdi_yalcin</div>
+  </div>
+</div>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  });
+}
+</script>
+</body>
+</html>
